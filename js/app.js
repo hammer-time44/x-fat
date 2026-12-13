@@ -433,6 +433,7 @@
       old = nodeLayer.querySelector(`[data-id="${CSS.escape(s.id)}"]`);
     if (n && old) old.replaceWith(buildNode(n));
     stats();
+    revealSelected();
     kick();
   }
   function visit(s) {
@@ -578,10 +579,15 @@
     if (fine && !reduce && !dragging) {
       px += (tx - px) * 0.06;
       py += (ty - py) * 0.06;
-      nodeLayer.style.transform = `translate(${(-px * 9).toFixed(2)}px,${(-py * 9).toFixed(2)}px)`;
     }
-    const ox = fine && !reduce ? -px * 4 : 0,
-      oy = fine && !reduce ? -py * 4 : 0;
+    const ease = reduce ? 1 : 0.14;
+    panX += (targetPanX - panX) * ease;
+    panY += (targetPanY - panY) * ease;
+    if (Math.abs(targetPanX - panX) < 0.2) panX = targetPanX;
+    if (Math.abs(targetPanY - panY) < 0.2) panY = targetPanY;
+    nodeLayer.style.transform = `translate(${(-px * 9 + panX).toFixed(2)}px,${(-py * 9 + panY).toFixed(2)}px)`;
+    const ox = (fine && !reduce ? -px * 4 : 0) + panX,
+      oy = (fine && !reduce ? -py * 4 : 0) + panY;
     ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
     ctx.clearRect(-20, -20, W + 40, H + 40);
     const act = hover || sel;
@@ -595,7 +601,9 @@
       ctx.stroke();
     }
     if (!reduce) {
-      const target = W < 640 ? 9 : 14;
+      const sheetOpen = !panel.hidden || !backup.hidden;
+      const target = sheetOpen ? 4 : W < 640 ? 9 : 14;
+      if (pulses.length > target) pulses.length = target;
       if (pulses.length < target && Math.random() < 0.2) spawn();
       for (let i = pulses.length - 1; i >= 0; i--) {
         const p = pulses[i];
@@ -658,6 +666,41 @@
   function kick() {
     if (reduce) requestAnimationFrame(draw);
   }
+  function revealSelected() {
+    if (!sel || panel.hidden || sheetSize === 'large') {
+      targetPanX = 0;
+      targetPanY = 0;
+      if (reduce) {
+        panX = 0;
+        panY = 0;
+      }
+      return;
+    }
+    const node = nodes.find((n) => n.subj && n.subj.id === sel);
+    if (!node) return;
+    const radius =
+      Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--d')) / 2 ||
+      30;
+    const width = Math.max(radius * 2, siteHost(node.subj).length * 5.7 + 20);
+    const minX = 50 - (node.x - width / 2);
+    const minY = 50 - (node.y - radius);
+    targetPanX = 0;
+    targetPanY = 0;
+    if (W >= 720) {
+      const sheetLeft = W - 402;
+      const maxX = sheetLeft - 62 - (node.x + width / 2);
+      targetPanX = Math.max(minX, Math.min(0, maxX));
+    } else {
+      const sheetTop = H - sheetHeights().medium - 8;
+      const labelExtent = 22;
+      const maxY = sheetTop - 62 - (node.y + radius + labelExtent);
+      targetPanY = Math.max(minY, Math.min(0, maxY));
+    }
+    if (reduce) {
+      panX = targetPanX;
+      panY = targetPanY;
+    }
+  }
   if (fine && !reduce) {
     stage.addEventListener('pointermove', (e) => {
       const r = stage.getBoundingClientRect();
@@ -682,6 +725,7 @@
     panel.style.height = `${size === 'large' ? heights.large : heights.medium}px`;
     panel.style.transform = '';
     panel.style.transition = '';
+    revealSelected();
     kick();
   }
   function setSubjectTab(tab) {
