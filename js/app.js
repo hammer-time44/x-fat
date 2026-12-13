@@ -206,10 +206,11 @@
     cv.style.width = W + 'px';
     cv.style.height = H + 'px';
     vertical = W < 640;
+    const dockSpace = vertical ? 96 : 98;
     const padA = vertical ? 46 : 84,
       padC = vertical ? 52 : 68;
-    const A = vertical ? H : W,
-      Cc = vertical ? W : H;
+    const A = vertical ? H - dockSpace : W,
+      Cc = vertical ? W : H - dockSpace;
     const n = data.length,
       qq = Math.floor(n / 3),
       rem = n % 3;
@@ -442,7 +443,17 @@
     otherBtn.setAttribute('aria-expanded', 'false');
     row.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
+    $('#dockActions').hidden = open;
+    $('#dock').classList.toggle('expanded', open);
     if (open) row.querySelector('input').focus();
+  }
+  function closeDockForm() {
+    searchRow.hidden = true;
+    addSub.hidden = true;
+    searchBtn.setAttribute('aria-expanded', 'false');
+    addBtn.setAttribute('aria-expanded', 'false');
+    $('#dockActions').hidden = false;
+    $('#dock').classList.remove('expanded');
   }
   const searchRow = $('#searchRow'),
     addSub = $('#addSub'),
@@ -458,8 +469,11 @@
   $('#qCancel').addEventListener('click', () => {
     $('#q').value = '';
     applySearch();
-    searchRow.hidden = true;
-    searchBtn.setAttribute('aria-expanded', 'false');
+    closeDockForm();
+  });
+  $('#subCancel').addEventListener('click', () => {
+    $('#subName').value = '';
+    closeDockForm();
   });
   $('#q').addEventListener('input', applySearch);
   searchRow.addEventListener('submit', (e) => {
@@ -475,10 +489,27 @@
     data.push(s);
     save();
     $('#subName').value = '';
-    addSub.hidden = true;
-    addBtn.setAttribute('aria-expanded', 'false');
+    closeDockForm();
     layout();
     openSub(s.id);
+  });
+
+  addEventListener('keydown', (e) => {
+    const typing = e.target.closest('input, textarea, [contenteditable="true"]');
+    if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      if (searchRow.hidden) toggleRow(searchRow, searchBtn, addSub, addBtn);
+      else $('#q').focus();
+    }
+    if (e.key === 'Escape' && (!searchRow.hidden || !addSub.hidden)) {
+      e.preventDefault();
+      if (!searchRow.hidden) {
+        $('#q').value = '';
+        applySearch();
+      }
+      $('#subName').value = '';
+      closeDockForm();
+    }
   });
 
   /* drawing */

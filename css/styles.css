@@ -120,7 +120,7 @@ header {
 }
 h1 {
   margin: 0;
-  font-size: 34px;
+  font-size: 30px;
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -417,11 +417,117 @@ h1 {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 14px;
+  bottom: 74px;
   text-align: center;
   color: var(--ink2);
   font-size: 12px;
   pointer-events: none;
+}
+
+.dock {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  min-height: 58px;
+  padding: 4px;
+  border: 1px solid var(--sep);
+  border-radius: 20px;
+  background: var(--sheet);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+  transition:
+    left 0.25s ease,
+    right 0.25s ease,
+    width 0.25s ease,
+    transform 0.25s ease;
+}
+.dock.expanded {
+  left: 12px;
+  right: 12px;
+  width: auto;
+  transform: none;
+}
+.dock.sheet-open {
+  display: none;
+}
+.dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.dock-btn {
+  display: flex;
+  width: 66px;
+  height: 50px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dock-btn:hover,
+.dock-btn:active {
+  background: var(--fill);
+  color: var(--blue);
+}
+.dock-btn svg {
+  width: 21px;
+  height: 21px;
+}
+.dock-btn span {
+  font-size: 11px;
+  line-height: 14px;
+}
+.dock-form {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 5px;
+}
+.dock-form input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+}
+.dock-form input::placeholder {
+  color: var(--ink2);
+}
+.dock-cancel,
+.dock-submit {
+  min-width: 48px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dock-submit {
+  background: var(--blue);
+  color: #fff;
 }
 
 .panel {
