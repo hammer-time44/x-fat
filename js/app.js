@@ -322,22 +322,25 @@
   /* nodes */
   function buildNode(n) {
     const s = n.subj,
-      b = el(
-        'button',
-        'node' + (sel === s.id ? ' on' : '') + (qset && !qset.has(s.id) ? ' dim' : ''),
-      );
-    b.type = 'button';
+      b = el('div', 'node' + (sel === s.id ? ' on' : '') + (qset && !qset.has(s.id) ? ' dim' : ''));
     b.dataset.id = s.id;
     b.dataset.color = String(s.c % 7);
     b.style.left = n.x + 'px';
     b.style.top = n.y + 'px';
     b.style.setProperty('--c', 'var(--c' + (s.c % 7) + ')');
     b.style.setProperty('--p', s.prog);
-    b.setAttribute('aria-label', s.name + ', ' + siteHost(s));
-    const d = el('span', 'dot');
+    const labelWidth = siteHost(s).length * 5.7 + 20;
+    b.style.setProperty(
+      '--lab-offset',
+      `${Math.max(labelWidth / 2 + 8, Math.min(W - labelWidth / 2 - 8, n.x)) - n.x}px`,
+    );
+    const d = el('button', 'dot');
+    d.type = 'button';
+    d.setAttribute('aria-label', `${s.name}. Open subject. Double-tap to visit.`);
     d.textContent = s.name;
     fit(d);
-    b.append(el('span', 'ring' + (s.prog > 0 ? ' on' : '')), d);
+    d.prepend(el('span', 'ring' + (s.prog > 0 ? ' on' : '')));
+    b.append(d);
     const dd = daysTo(s.exam);
     if (dd != null && dd >= 0) {
       const bd = el('span', 'badge' + (dd <= 3 ? ' hot' : dd <= 7 ? ' warm' : ''));
@@ -349,10 +352,17 @@
       p.innerHTML = STAR;
       b.append(p);
     }
-    const lab = el('span', 'lab'),
-      ct = el('i');
-    ct.textContent = siteHost(s);
-    lab.append(ct);
+    const lab = el('a', 'lab');
+    lab.href = siteUrl(s);
+    lab.target = '_blank';
+    lab.rel = 'noopener noreferrer';
+    lab.setAttribute('aria-label', `Visit ${siteHost(s)}`);
+    lab.textContent = siteHost(s);
+    lab.addEventListener('click', () => {
+      s.opened = Date.now();
+      save();
+      stats();
+    });
     b.append(lab);
 
     b.addEventListener('pointerenter', () => {
@@ -363,16 +373,18 @@
       hover = null;
       kick();
     });
-    b.addEventListener('focus', () => {
+    b.addEventListener('focusin', () => {
       hover = s.id;
       kick();
     });
-    b.addEventListener('blur', () => {
-      hover = null;
-      kick();
+    b.addEventListener('focusout', (e) => {
+      if (!b.contains(e.relatedTarget)) {
+        hover = null;
+        kick();
+      }
     });
-    b.addEventListener('contextmenu', (e) => e.preventDefault());
-    b.addEventListener('click', () => {
+    d.addEventListener('contextmenu', (e) => e.preventDefault());
+    d.addEventListener('click', () => {
       if (performance.now() < noClickUntil) return;
       const now = performance.now();
       if (lastTap.id === s.id && now - lastTap.t < 350) {
@@ -384,7 +396,7 @@
       openSub(s.id);
     });
     /* hold, then drag to swap places */
-    b.addEventListener('pointerdown', (e) => {
+    d.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       const st = {
         id: s.id,
@@ -399,13 +411,13 @@
         st.on = true;
         b.classList.add('dragging');
         try {
-          b.setPointerCapture(st.pid);
+          d.setPointerCapture(st.pid);
         } catch (_) {}
         vibrate(12);
       }, 380);
       drag = st;
     });
-    b.addEventListener('pointermove', (e) => {
+    d.addEventListener('pointermove', (e) => {
       if (!drag || drag.id !== s.id) return;
       const dx = e.clientX - drag.x0,
         dy = e.clientY - drag.y0;
@@ -446,8 +458,8 @@
         vibrate([10, 30, 10]);
       }
     };
-    b.addEventListener('pointerup', endDrag);
-    b.addEventListener('pointercancel', endDrag);
+    d.addEventListener('pointerup', endDrag);
+    d.addEventListener('pointercancel', endDrag);
     return b;
   }
   function renderNodes() {
@@ -722,7 +734,7 @@
       targetPanX = Math.max(minX, Math.min(0, maxX));
     } else {
       const sheetTop = H - sheetHeights().medium - 8;
-      const labelExtent = 22;
+      const labelExtent = 50;
       const maxY = sheetTop - 62 - (node.y + radius + labelExtent);
       targetPanY = Math.max(minY, Math.min(0, maxY));
     }

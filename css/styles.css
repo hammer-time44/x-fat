@@ -363,7 +363,6 @@ h1 {
   border: 0;
   cursor: pointer;
   border-radius: 50%;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -380,8 +379,10 @@ h1 {
   cursor: grabbing;
 }
 .dot {
+  position: relative;
   width: 100%;
   height: 100%;
+  border: 0;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -393,6 +394,8 @@ h1 {
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
   text-shadow: var(--bubble-text-shadow);
+  cursor: pointer;
+  touch-action: none;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--c) var(--bubble-top-mix), var(--black)),
@@ -419,10 +422,6 @@ h1 {
   --bubble-bottom-mix: var(--bubble-bottom-c6);
 }
 .dot:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-.node:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 3px;
 }
@@ -515,27 +514,38 @@ h1 {
 .lab {
   position: absolute;
   top: 100%;
-  left: 50%;
+  left: calc(50% + var(--lab-offset, 0px));
   transform: translate(-50%, 6px);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  pointer-events: none;
+  justify-content: center;
+  min-height: 44px;
+  max-width: calc(100vw - 32px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--ink2);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  overflow: hidden;
   white-space: nowrap;
+}
+.lab:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
 }
 .tight .lab {
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.2s;
 }
 .tight .node.on .lab,
-.tight .node:hover .lab {
+.tight .node:hover .lab,
+.tight .node:focus-within .lab {
   opacity: 1;
-}
-.lab i {
-  font-style: normal;
-  font-size: 10px;
-  letter-spacing: -0.02em;
-  color: var(--ink2);
+  pointer-events: auto;
 }
 .hint {
   position: absolute;
