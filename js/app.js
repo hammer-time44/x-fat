@@ -164,7 +164,8 @@
     panX = 0,
     panY = 0,
     targetPanX = 0,
-    targetPanY = 0;
+    targetPanY = 0,
+    appHistoryPushed = false;
 
   /* summary + stats */
   function nextExam() {
@@ -826,7 +827,8 @@
     $('#bkBtn').setAttribute('aria-expanded', String(!backup.hidden));
   }
   const cur = () => data.find((x) => x.id === sel);
-  function openSub(id) {
+  function openSub(id, fromHistory = false) {
+    const wasOpen = !panel.hidden;
     backup.hidden = true;
     sel = id;
     const s = cur();
@@ -840,11 +842,26 @@
     renderPanel();
     setSheetSize('medium');
     syncDock();
+    if (!fromHistory && /^[a-z0-9-]+$/i.test(id)) {
+      const nextHash = `#s-${id}`;
+      if (wasOpen) {
+        history.replaceState(history.state, '', location.pathname + location.search + nextHash);
+      } else if (location.hash !== nextHash) {
+        appHistoryPushed = true;
+        location.hash = nextHash;
+      }
+    } else if (!fromHistory && wasOpen && location.hash.startsWith('#s-')) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
     mark();
     stats();
     kick();
   }
-  function closeSub() {
+  function closeSub(fromHistory = false) {
+    if (panel.hidden && !sel) return;
+    const currentHash = `#s-${sel}`;
+    const shouldGoBack = !fromHistory && appHistoryPushed;
+    if (fromHistory) appHistoryPushed = false;
     sel = null;
     panel.hidden = true;
     panel.style.transform = '';
@@ -854,6 +871,23 @@
     syncDock();
     mark();
     kick();
+    if (shouldGoBack) {
+      appHistoryPushed = false;
+      history.back();
+    } else if (!fromHistory && location.hash === currentHash) {
+      appHistoryPushed = false;
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  }
+  function syncFromHash() {
+    const match = location.hash.match(/^#s-([a-z0-9-]+)$/i);
+    if (match) {
+      const subject = data.find((s) => s.id === match[1]);
+      if (subject && sel !== subject.id) openSub(subject.id, true);
+      if (subject) return;
+    }
+    if (!panel.hidden) closeSub(true);
+    appHistoryPushed = false;
   }
   function closeBackup() {
     backup.hidden = true;
@@ -865,6 +899,8 @@
   $('#bkClose').addEventListener('click', closeBackup);
   linksTab.addEventListener('click', () => setSubjectTab('links'));
   detailsTab.addEventListener('click', () => setSubjectTab('details'));
+  addEventListener('popstate', syncFromHash);
+  addEventListener('hashchange', syncFromHash);
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!panel.hidden) closeSub();
@@ -1210,5 +1246,6 @@
   }).observe(stage);
   readTheme();
   layout();
+  syncFromHash();
   requestAnimationFrame(draw);
 })();
