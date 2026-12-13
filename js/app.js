@@ -26,7 +26,7 @@
   const KEY = 'fat-link-hub-v2';
   const SEQ = [0, 4, 2, 6, 3, 5, 1];
   const STAR =
-    '<svg viewBox="0 0 12 12" fill="#fff"><path d="M6 .8l1.5 3.2 3.5.4-2.6 2.4.7 3.5L6 8.5 2.9 10.3l.7-3.5L1 4.4 4.5 4z"/></svg>';
+    '<svg viewBox="0 0 12 12" fill="var(--pin-ink)"><path d="M6 .8l1.5 3.2 3.5.4-2.6 2.4.7 3.5L6 8.5 2.9 10.3l.7-3.5L1 4.4 4.5 4z"/></svg>';
   const rgba = (h, a) => {
     const n = parseInt(h.slice(1), 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -328,6 +328,7 @@
       );
     b.type = 'button';
     b.dataset.id = s.id;
+    b.dataset.color = String(s.c % 7);
     b.style.left = n.x + 'px';
     b.style.top = n.y + 'px';
     b.style.setProperty('--c', 'var(--c' + (s.c % 7) + ')');
