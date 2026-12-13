@@ -1,0 +1,11 @@
+{
+  "name": "neuralnetwork-1",
+  "version": "1.0.0",
+  "description": "A study hub for exam subjects drawn as a neural network.",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve .",
+    "format": "npx --yes prettier@3 --write .",
+    "check": "node --check js/app.js && npx --yes prettier@3 --check ."
+  }
+}
