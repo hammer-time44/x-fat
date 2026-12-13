@@ -53,6 +53,11 @@
       .replace(/^-+|-+$/g, '') || 'subject';
   const siteHost = (s) => slug(s.name) + '.vercel.app';
   const siteUrl = (s) => 'https://' + siteHost(s);
+  function vibrate(pattern) {
+    try {
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
+    } catch (_) {}
+  }
   const fit = (e) => {
     const n = e.textContent.length;
     e.style.fontSize = (n <= 6 ? 15 : n <= 8 ? 13 : n <= 10 ? 11 : 9.5) + 'px';
@@ -395,7 +400,7 @@
         try {
           b.setPointerCapture(st.pid);
         } catch (_) {}
-        if (navigator.vibrate) navigator.vibrate(8);
+        vibrate(12);
       }, 380);
       drag = st;
     });
@@ -437,6 +442,7 @@
         [data[i], data[j]] = [data[j], data[i]];
         save();
         layout();
+        vibrate([10, 30, 10]);
       }
     };
     b.addEventListener('pointerup', endDrag);
@@ -530,6 +536,7 @@
     if (!n) return;
     const s = norm({ id: uid(), name: n, c: SEQ[data.length % 7] }, data.length);
     data.push(s);
+    vibrate(8);
     save();
     $('#subName').value = '';
     closeDockForm();
@@ -973,6 +980,7 @@
       const index = s.links.indexOf(l);
       if (index < 0) return;
       s.links.splice(index, 1);
+      vibrate(8);
       save();
       renderPanel();
       stats();
@@ -1151,6 +1159,7 @@
     const s = cur();
     if (!s) return;
     s.pin = $('#pin').checked;
+    vibrate(8);
     save();
     refreshNode(s);
   });
@@ -1175,6 +1184,7 @@
       return;
     }
     s.links.push({ t: t || host(u), u });
+    vibrate(8);
     save();
     $('#lUrl').value = '';
     $('#lTitle').value = '';
@@ -1190,6 +1200,7 @@
     const index = data.indexOf(subject);
     if (!subject || index < 0) return;
     data.splice(index, 1);
+    vibrate(8);
     save();
     closeSub();
     layout();
