@@ -139,9 +139,31 @@
             </button>
           </div>
         </div>
-        <div class="body">
-          <a class="site" id="site" href="#" target="_blank" rel="noopener noreferrer"
-            ><span id="siteText"></span>
+        <div class="segmented" role="tablist" aria-label="Subject details">
+          <button
+            class="segment"
+            id="linksTab"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="linksPane"
+          >
+            Links <span id="linkCount">0</span>
+          </button>
+          <button
+            class="segment"
+            id="detailsTab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="detailsPane"
+          >
+            Details
+          </button>
+        </div>
+        <div class="body tab-pane" id="linksPane" role="tabpanel" aria-labelledby="linksTab">
+          <a class="site" id="site" href="#" target="_blank" rel="noopener noreferrer">
+            <span id="siteText"></span>
             <svg
               viewBox="0 0 14 14"
               fill="none"
@@ -149,9 +171,45 @@
               stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
+              aria-hidden="true"
             >
-              <path d="M4 3h7v7M11 3L3 11" /></svg
-          ></a>
+              <path d="M4 3h7v7M11 3L3 11" />
+            </svg>
+          </a>
+          <div class="meta">Study resources</div>
+          <ul class="list" id="list"></ul>
+          <button class="add-link-toggle" id="addLinkToggle" type="button">Add Link</button>
+          <form class="add" id="addLink" hidden>
+            <div class="fields">
+              <input
+                id="lUrl"
+                placeholder="Link address"
+                inputmode="url"
+                autocapitalize="off"
+                autocomplete="off"
+                aria-label="Link address"
+              />
+              <input
+                id="lTitle"
+                placeholder="Title (optional)"
+                maxlength="60"
+                autocomplete="off"
+                aria-label="Link title, optional"
+              />
+            </div>
+            <div class="add-link-actions">
+              <button class="btn2" id="addLinkCancel" type="button">Cancel</button>
+              <button class="btn" type="submit">Add Link</button>
+            </div>
+          </form>
+        </div>
+        <div
+          class="body tab-pane"
+          id="detailsPane"
+          role="tabpanel"
+          aria-labelledby="detailsTab"
+          hidden
+        >
           <div class="grp">
             <div class="r">
               <span class="k">Exam date</span><input type="date" id="exam" aria-label="Exam date" />
@@ -182,28 +240,6 @@
               aria-label="Notes"
             ></textarea>
           </div>
-          <div class="meta">More links</div>
-          <ul class="list" id="list"></ul>
-          <form class="add" id="addLink">
-            <div class="fields">
-              <input
-                id="lTitle"
-                placeholder="Title"
-                maxlength="60"
-                autocomplete="off"
-                aria-label="Link title"
-              />
-              <input
-                id="lUrl"
-                placeholder="Link"
-                inputmode="url"
-                autocapitalize="off"
-                autocomplete="off"
-                aria-label="Link address"
-              />
-            </div>
-            <button class="btn" type="submit">Add Link</button>
-          </form>
           <button class="danger" id="del" type="button">Delete Subject</button>
         </div>
       </section>

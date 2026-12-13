@@ -15,7 +15,12 @@
     nameIn = $('#nameIn'),
     delBtn = $('#del'),
     backup = $('#backup'),
-    hint = $('#hint');
+    hint = $('#hint'),
+    dock = $('#dock'),
+    linksPane = $('#linksPane'),
+    detailsPane = $('#detailsPane'),
+    linksTab = $('#linksTab'),
+    detailsTab = $('#detailsTab');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
   const KEY = 'fat-link-hub-v2';
@@ -154,7 +159,12 @@
   let px = 0,
     py = 0,
     tx = 0,
-    ty = 0;
+    ty = 0,
+    sheetSize = 'medium',
+    panX = 0,
+    panY = 0,
+    targetPanX = 0,
+    targetPanY = 0;
 
   /* summary + stats */
   function nextExam() {
@@ -661,14 +671,38 @@
   }
 
   /* sheets */
+  function sheetHeights() {
+    const height = stage.clientHeight;
+    return { medium: Math.min(height - 16, Math.max(340, height * 0.5)), large: height - 16 };
+  }
+  function setSheetSize(size) {
+    sheetSize = size;
+    panel.classList.toggle('large', size === 'large');
+    const heights = sheetHeights();
+    panel.style.height = `${size === 'large' ? heights.large : heights.medium}px`;
+    panel.style.transform = '';
+    panel.style.transition = '';
+    kick();
+  }
+  function setSubjectTab(tab) {
+    const showLinks = tab === 'links';
+    linksTab.setAttribute('aria-selected', String(showLinks));
+    detailsTab.setAttribute('aria-selected', String(!showLinks));
+    linksPane.hidden = !showLinks;
+    detailsPane.hidden = showLinks;
+  }
   function sheetDrag(head, sheet, onClose) {
     let y0 = null,
       dy = 0,
-      t0 = 0;
+      t0 = 0,
+      moved = false,
+      startSize = 'medium';
     head.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('input,button')) return;
+      if (e.target.closest('input,button,a,textarea,select')) return;
       y0 = e.clientY;
       dy = 0;
+      moved = false;
+      startSize = sheetSize;
       t0 = performance.now();
       try {
         head.setPointerCapture(e.pointerId);
@@ -676,37 +710,77 @@
     });
     head.addEventListener('pointermove', (e) => {
       if (y0 == null) return;
-      dy = Math.max(0, e.clientY - y0);
+      dy = e.clientY - y0;
+      if (Math.abs(dy) > 6) moved = true;
       sheet.style.transition = 'none';
       sheet.style.transform = `translateY(${dy}px)`;
     });
     const end = () => {
       if (y0 == null) return;
-      const fast = dy / Math.max(1, performance.now() - t0) > 0.6;
+      const elapsed = Math.max(1, performance.now() - t0);
+      const velocity = dy / elapsed;
       y0 = null;
-      if (dy > 90 || (fast && dy > 30)) {
-        sheet.style.transition = 'transform .25s ease-in';
-        sheet.style.transform = 'translateY(110%)';
-        setTimeout(() => {
-          onClose();
-          sheet.style.transition = '';
+      if (sheet !== panel) {
+        if (dy > 90 || (velocity > 0.6 && dy > 30)) {
+          sheet.style.transition = 'transform .25s ease-in';
+          sheet.style.transform = 'translateY(110%)';
+          setTimeout(() => {
+            onClose();
+            sheet.style.transition = '';
+            sheet.style.transform = '';
+          }, 230);
+        } else {
+          sheet.style.transition = 'transform .35s cubic-bezier(.2,.9,.25,1)';
           sheet.style.transform = '';
-        }, 230);
-      } else {
-        sheet.style.transition = 'transform .35s cubic-bezier(.2,.9,.25,1)';
-        sheet.style.transform = '';
+          setTimeout(() => (sheet.style.transition = ''), 360);
+        }
+        return;
+      }
+      if (moved) {
+        sheet.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)';
+        if (dy > 0) {
+          const close =
+            (startSize === 'medium' && (velocity > 0.6 || dy > sheetHeights().medium * 0.28)) ||
+            (startSize === 'large' && dy > sheetHeights().medium * 0.72);
+          if (close) {
+            sheet.style.transform = 'translateY(110%)';
+            setTimeout(() => {
+              onClose();
+              sheet.style.transition = '';
+              sheet.style.transform = '';
+            }, 230);
+          } else {
+            setTimeout(() => setSheetSize(startSize === 'large' ? 'medium' : 'medium'), 0);
+          }
+        } else if (dy < -24 && (velocity < -0.6 || Math.abs(dy) > 56)) {
+          setTimeout(() => setSheetSize('large'), 0);
+        } else {
+          setTimeout(() => setSheetSize(startSize), 0);
+        }
         setTimeout(() => {
-          sheet.style.transition = '';
-        }, 360);
+          moved = false;
+        }, 0);
+      } else {
+        sheet.style.transition = 'transform .25s ease';
+        sheet.style.transform = '';
       }
     };
     head.addEventListener('pointerup', end);
     head.addEventListener('pointercancel', end);
+    return () => moved;
   }
+  const didDragSheet = sheetDrag($('#head'), panel, closeSub);
+  $('#head .grab').addEventListener('click', () => {
+    if (!didDragSheet()) setSheetSize(sheetSize === 'medium' ? 'large' : 'medium');
+  });
   const mark = () =>
     document
       .querySelectorAll('.node')
       .forEach((b) => b.classList.toggle('on', b.dataset.id === sel));
+  function syncDock() {
+    dock.classList.toggle('sheet-open', !panel.hidden || !backup.hidden);
+    $('#bkBtn').setAttribute('aria-expanded', String(!backup.hidden));
+  }
   const cur = () => data.find((x) => x.id === sel);
   function openSub(id) {
     backup.hidden = true;
@@ -716,7 +790,12 @@
       s.opened = Date.now();
       save();
     }
+    setSubjectTab('links');
+    $('#addLink').hidden = true;
+    $('#addLinkToggle').hidden = false;
     renderPanel();
+    setSheetSize('medium');
+    syncDock();
     mark();
     stats();
     kick();
@@ -724,18 +803,24 @@
   function closeSub() {
     sel = null;
     panel.hidden = true;
+    panel.style.transform = '';
     hint.hidden = !backup.hidden;
+    targetPanX = 0;
+    targetPanY = 0;
+    syncDock();
     mark();
     kick();
   }
   function closeBackup() {
     backup.hidden = true;
     hint.hidden = !panel.hidden;
+    syncDock();
   }
-  sheetDrag($('#head'), panel, closeSub);
   sheetDrag($('#bhead'), backup, closeBackup);
   $('#close').addEventListener('click', closeSub);
   $('#bkClose').addEventListener('click', closeBackup);
+  linksTab.addEventListener('click', () => setSubjectTab('links'));
+  detailsTab.addEventListener('click', () => setSubjectTab('details'));
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!panel.hidden) closeSub();
@@ -902,6 +987,7 @@
     delBtn.textContent = 'Delete Subject';
     armed = false;
     list.replaceChildren();
+    $('#linkCount').textContent = String(s.links.length);
     if (!s.links.length) {
       const li = el('li', 'empty');
       li.textContent = 'No extra links yet. Add one below.';
@@ -909,6 +995,16 @@
     }
     s.links.forEach((l, i) => list.append(linkRow(s, l, i)));
   }
+  $('#addLinkToggle').addEventListener('click', () => {
+    $('#addLink').hidden = false;
+    $('#addLinkToggle').hidden = true;
+    $('#lUrl').focus();
+  });
+  $('#addLinkCancel').addEventListener('click', () => {
+    $('#addLink').reset();
+    $('#addLink').hidden = true;
+    $('#addLinkToggle').hidden = false;
+  });
   $('#site').addEventListener('click', () => {
     const s = cur();
     if (s) {
@@ -972,6 +1068,8 @@
     save();
     $('#lUrl').value = '';
     $('#lTitle').value = '';
+    $('#addLink').hidden = true;
+    $('#addLinkToggle').hidden = false;
     renderPanel();
     stats();
     if (qset) applySearch();
@@ -1007,6 +1105,7 @@
     closeSub();
     backup.hidden = false;
     hint.hidden = true;
+    syncDock();
     bk.value = JSON.stringify({ app: 'fat-link-hub', version: 3, subjects: data }, null, 1);
     say('');
   }
@@ -1061,7 +1160,10 @@
     attributes: true,
     attributeFilter: ['data-theme'],
   });
-  new ResizeObserver(() => layout()).observe(stage);
+  new ResizeObserver(() => {
+    layout();
+    if (!panel.hidden) setSheetSize(sheetSize);
+  }).observe(stage);
   readTheme();
   layout();
   requestAnimationFrame(draw);
