@@ -176,10 +176,20 @@
     ];
     const box = $('#summary');
     box.replaceChildren();
-    cells.forEach(([k, v]) => {
-      const d = el('div'),
+    cells.forEach(([k, v], i) => {
+      const subject = i === 0 ? ne?.s : i === 1 ? lo : null;
+      const d = i < 2 ? el('button', 'summary-cell') : el('div'),
         s = el('small'),
         b = el('b');
+      if (d.tagName === 'BUTTON') {
+        d.type = 'button';
+        d.disabled = !subject;
+        d.setAttribute(
+          'aria-label',
+          subject ? `${k}: ${subject.name}. Open subject` : `${k}: ${v}`,
+        );
+        if (subject) d.addEventListener('click', () => openSub(subject.id));
+      }
       s.textContent = k;
       b.textContent = v;
       d.append(s, b);

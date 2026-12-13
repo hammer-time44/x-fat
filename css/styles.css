@@ -232,6 +232,25 @@ h1 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.summary-cell {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.summary-cell:disabled {
+  color: var(--ink2);
+  cursor: default;
+  opacity: 0.62;
+}
+.summary-cell:not(:disabled):hover b {
+  color: var(--blue);
+}
 
 #stage {
   position: relative;
