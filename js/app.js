@@ -24,6 +24,7 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
   const KEY = 'fat-link-hub-v2';
+  const TIPKEY = 'fat-hub-tip-v4';
   const SEQ = [0, 4, 2, 6, 3, 5, 1];
   const STAR =
     '<svg viewBox="0 0 12 12" fill="var(--pin-ink)"><path d="M6 .8l1.5 3.2 3.5.4-2.6 2.4.7 3.5L6 8.5 2.9 10.3l.7-3.5L1 4.4 4.5 4z"/></svg>';
@@ -70,6 +71,10 @@
     }
   }
   const isUrl = (u) => /^https?:\/\//i.test(u);
+  let tipVisible = true;
+  try {
+    tipVisible = localStorage.getItem(TIPKEY) !== '1';
+  } catch (e) {}
   function kind(u) {
     const l = u.toLowerCase();
     if (/\.pdf($|[?#])/.test(l)) return 'PDF';
@@ -863,13 +868,26 @@
     document
       .querySelectorAll('.node')
       .forEach((b) => b.classList.toggle('on', b.dataset.id === sel));
+  function syncHint() {
+    hint.hidden = !tipVisible || !panel.hidden || !backup.hidden;
+  }
+  function dismissTip() {
+    tipVisible = false;
+    try {
+      localStorage.setItem(TIPKEY, '1');
+    } catch (e) {}
+    syncHint();
+  }
+  $('#tipDismiss').addEventListener('click', dismissTip);
   function syncDock() {
     dock.classList.toggle('sheet-open', !panel.hidden || !backup.hidden);
     $('#bkBtn').setAttribute('aria-expanded', String(!backup.hidden));
+    syncHint();
   }
   const cur = () => data.find((x) => x.id === sel);
   function openSub(id, fromHistory = false) {
     const wasOpen = !panel.hidden;
+    dismissTip();
     backup.hidden = true;
     sel = id;
     const s = cur();
@@ -906,7 +924,6 @@
     sel = null;
     panel.hidden = true;
     panel.style.transform = '';
-    hint.hidden = !backup.hidden;
     targetPanX = 0;
     targetPanY = 0;
     syncDock();
@@ -932,7 +949,6 @@
   }
   function closeBackup() {
     backup.hidden = true;
-    hint.hidden = !panel.hidden;
     syncDock();
   }
   sheetDrag($('#bhead'), backup, closeBackup);
@@ -1087,7 +1103,6 @@
       return;
     }
     panel.hidden = false;
-    hint.hidden = true;
     panel.style.setProperty('--c', 'var(--c' + (s.c % 7) + ')');
     nameIn.value = s.name;
     $('#site').href = siteUrl(s);
@@ -1234,7 +1249,6 @@
   function openBackup() {
     closeSub();
     backup.hidden = false;
-    hint.hidden = true;
     syncDock();
     bk.value = JSON.stringify({ app: 'fat-link-hub', version: 3, subjects: data }, null, 1);
     say('');
@@ -1296,6 +1310,7 @@
   }).observe(stage);
   readTheme();
   layout();
+  syncHint();
   syncFromHash();
   requestAnimationFrame(draw);
 })();

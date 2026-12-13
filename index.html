@@ -123,7 +123,10 @@
           <button class="dock-submit" type="submit">Add</button>
         </form>
       </nav>
-      <div class="hint" id="hint">Tap opens · double-tap visits · hold to move</div>
+      <div class="hint" id="hint" role="status">
+        <span>Tap to open. Tap the address to visit. Hold, then drag to rearrange.</span>
+        <button id="tipDismiss" type="button">Got it</button>
+      </div>
 
       <section class="panel" id="panel" hidden aria-label="Subject">
         <div class="head" id="head">
