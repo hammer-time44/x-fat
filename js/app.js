@@ -214,6 +214,27 @@
       : `${data.length} subject${data.length === 1 ? '' : 's'} · ${l} link${l === 1 ? '' : 's'}`;
     renderSummary();
   }
+  let toastTimer = 0;
+  function showToast(message, undo) {
+    const toast = $('#toast');
+    const undoButton = $('#toastUndo');
+    $('#toastText').textContent = message;
+    undoButton.hidden = !undo;
+    undoButton.onclick = null;
+    if (toastTimer) clearTimeout(toastTimer);
+    if (undo) {
+      undoButton.onclick = () => {
+        clearTimeout(toastTimer);
+        toast.hidden = true;
+        undo();
+      };
+    }
+    toast.hidden = false;
+    toastTimer = setTimeout(() => {
+      toast.hidden = true;
+      toastTimer = 0;
+    }, 4500);
+  }
 
   /* layout */
   function layout() {
@@ -949,11 +970,21 @@
     rm.setAttribute('aria-label', 'Remove ' + l.t);
     rm.innerHTML = XICON;
     const remove = () => {
-      s.links.splice(i, 1);
+      const index = s.links.indexOf(l);
+      if (index < 0) return;
+      s.links.splice(index, 1);
       save();
       renderPanel();
       stats();
       if (qset) applySearch();
+      showToast('Link removed', () => {
+        if (!data.includes(s)) return;
+        s.links.splice(Math.min(index, s.links.length), 0, l);
+        save();
+        renderPanel();
+        stats();
+        if (qset) applySearch();
+      });
     };
     rm.addEventListener('click', remove);
     row.append(a, rm);
@@ -1065,7 +1096,6 @@
       sw.append(b);
     }
     delBtn.textContent = 'Delete Subject';
-    armed = false;
     list.replaceChildren();
     $('#linkCount').textContent = String(s.links.length);
     if (!s.links.length) {
@@ -1153,25 +1183,21 @@
     renderPanel();
     stats();
     if (qset) applySearch();
+    showToast('Link added');
   });
-  let armed = false;
   delBtn.addEventListener('click', () => {
-    if (!armed) {
-      armed = true;
-      delBtn.textContent = 'Tap again to confirm';
-      setTimeout(() => {
-        armed = false;
-        if (!panel.hidden) delBtn.textContent = 'Delete Subject';
-      }, 3000);
-      return;
-    }
-    armed = false;
-    data = data.filter((x) => x.id !== sel);
+    const subject = cur();
+    const index = data.indexOf(subject);
+    if (!subject || index < 0) return;
+    data.splice(index, 1);
     save();
-    sel = null;
-    panel.hidden = true;
-    hint.hidden = false;
+    closeSub();
     layout();
+    showToast('Subject deleted', () => {
+      data.splice(Math.min(index, data.length), 0, subject);
+      save();
+      layout();
+    });
   });
 
   /* backup */

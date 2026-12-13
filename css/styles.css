@@ -548,6 +548,38 @@ h1 {
   background: var(--blue);
   color: #fff;
 }
+.toast {
+  position: absolute;
+  z-index: 7;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 5px 3px 16px;
+  border: 1px solid var(--sep);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--card);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.toast button {
+  min-width: 54px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--blue);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
 
 .panel {
   position: absolute;
